@@ -23,6 +23,8 @@ struct ItemCollection {
     item_ranges: Vec<Range>,
 }
 
+type FirstLineParser = fn(fields: Vec<u64>) -> ItemCollection;
+
 impl Range {
     fn max_idx(&self) -> u64 {
         self.start_idx + self.len
@@ -169,7 +171,23 @@ impl ItemCollection {
     }
 }
 
-fn part2(input: &str) -> Result<(), Box<dyn Error>> {
+fn parse_first_line_part1(fields: Vec<u64>) -> ItemCollection {
+    let mut ini_items = ItemCollection::new();
+    for i in 0..fields.len() {
+        ini_items.item_ranges.push(Range { start_idx: fields[i], len: 1});
+    }
+    ini_items
+}
+
+fn parse_first_line_part2(fields: Vec<u64>) -> ItemCollection {
+    let mut ini_items = ItemCollection::new();
+    for i in (0..fields.len()).step_by(2) {
+        ini_items.item_ranges.push(Range { start_idx: fields[i], len: fields[i + 1]});
+    }
+    ini_items
+}
+
+fn process_input(input: &str, first_line_parser: FirstLineParser) -> Result<(), Box<dyn Error>> {
     let mut items: Option<ItemCollection> = None;
     let mut line_block: Vec<&str> = Vec::new();
 
@@ -182,17 +200,11 @@ fn part2(input: &str) -> Result<(), Box<dyn Error>> {
             } else {
                 assert!(line_block.len() == 1);
                 let colon_pos = line_block[0].find(':').unwrap();
-                let mut ini_items = ItemCollection::new();
                 let fields: Vec<_> =  line_block[0][colon_pos + 2..]
                     .split(" ")
                     .map(|v| v.parse::<u64>().unwrap())
                     .collect();
-
-                for i in (0..fields.len()).step_by(2) {
-                    ini_items.item_ranges.push(Range { start_idx: fields[i], len: fields[i + 1]});
-                }
-
-                items = Some(ini_items);
+                items = Some(first_line_parser(fields));
             }
 
             // println!("items = {:?}", items);
@@ -216,8 +228,17 @@ fn part2(input: &str) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+fn part1(input: &str) -> Result<(), Box<dyn Error>> {
+    process_input(input, parse_first_line_part1)
+}
+
+fn part2(input: &str) -> Result<(), Box<dyn Error>> {
+    process_input(input, parse_first_line_part2)
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let input = include_str!("input.txt");
 
+    part1(input);
     part2(input)
 }
