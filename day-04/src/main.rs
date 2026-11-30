@@ -56,7 +56,7 @@ fn part2(input: &str) -> Result<(), Box<dyn Error>> {
 
     let total = card_counts.iter().sum::<BigUint>();
     println!("{}", total);
-    // Note: Complexity of BitUint not needed for this problem, but useful to
+    // Note: Complexity of BigUint not needed for this problem, but useful to
     // retain for future reference.
 
     Ok(())
