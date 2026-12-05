@@ -20,8 +20,16 @@ fn classify_hand(spec: &str) -> HandType {
         *counts.entry(ch).or_insert(0) += 1;
     }
 
+    let num_jokers = counts.remove(&'*').unwrap_or(0);
     let mut counts : Vec<usize> = counts.into_values().collect();
-    counts.sort();
+
+    if counts.len() > 0 {
+        counts.sort();
+        *counts.last_mut().unwrap() += num_jokers;
+    } else {
+        assert!(num_jokers == 5); // Special case
+        counts.push(num_jokers);
+    }
 
     if counts == [5] {
         HandType::FiveOfAKind
@@ -41,7 +49,7 @@ fn classify_hand(spec: &str) -> HandType {
     }
 }
 
-static CARDS : &str = "23456789TJQKA";
+static CARDS : &str = "*23456789TJQKA";
 
 fn spec_compare(spec1: &str, spec2: &str) -> Ordering {
     for (ch1, ch2) in spec1.chars().zip(spec2.chars()) {
@@ -62,7 +70,7 @@ impl Hand {
     pub fn new(spec: &str) -> Hand {
         Hand {
             spec: spec.to_string(),
-            rank: classify_hand(spec) 
+            rank: classify_hand(spec)
         }
     }
 }
@@ -88,14 +96,19 @@ impl PartialEq for Hand {
 
 impl Eq for Hand {}
 
-fn part1(input: &str) {
+fn score_hands(input: &str, consider_jokers: bool) {
     let mut hands = Vec::new();
     let mut bets = HashMap::new();
 
     for line in input.lines() {
         let fields : Vec<&str> = line.split(' ').collect();
-        let spec = fields[0];
-        let hand = Hand::new(spec);
+        let spec = if consider_jokers {
+            fields[0].replace("J", "*")
+        } else {
+            fields[0].to_string()
+        };
+
+        let hand = Hand::new(&spec);
 
         hands.push(hand);
         bets.insert(spec.to_string(), fields[1].parse::<usize>().unwrap());
@@ -107,8 +120,17 @@ fn part1(input: &str) {
     println!("{}", total);
 }
 
+fn part1(input: &str) {
+    score_hands(input, false);
+}
+
+fn part2(input: &str) {
+    score_hands(input, true);
+}
+
 fn main() {
     let input = include_str!("input.txt");
 
     part1(input);
+    part2(input);
 }
